@@ -6,6 +6,7 @@ from app.config import get_settings
 from app.dart.client import DartClient
 from app.dart.targets import load_targets
 
+BUSINESS_YEAR = 2025
 
 async def main() -> None:
     settings = get_settings()
@@ -16,8 +17,10 @@ async def main() -> None:
 
         for target in targets:
             info = await client.company(target.corp_code)
-
-            print(f"{info.corp_code}, {info.corp_cls}, {info.corp_name}")
+            executives = await client.executives(target.corp_code, BUSINESS_YEAR)
+            shareholders = await client.major_shareholders(target.corp_code, BUSINESS_YEAR)
+            investments = await client.investments(target.corp_code, BUSINESS_YEAR)
+            print(f"{info.corp_name}: 임원 {len(executives)}, 최대주주 {len(shareholders)}, 출자 {len(investments)}")
 
 
 if __name__ == "__main__":

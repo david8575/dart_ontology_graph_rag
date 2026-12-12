@@ -83,3 +83,34 @@ def test_http_error_does_not_leak_key(tmp_path):
         fetch_company(handler, tmp_path)
 
     assert "test-key" not in str(exc_info.value)
+
+def fetch_executives(handler, cache_dir):
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            client = DartClient("test-key", http, cache_dir=cache_dir)
+            return await client.executives("00126380", 2025)
+
+    return asyncio.run(run())
+
+
+def test_report_list_returns_list_and_sends_year(tmp_path):
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={"status": "000", "message": "정상", "list": [{"nm": "홍길동"}]})
+
+    rows = fetch_executives(handler, tmp_path)
+
+    assert rows == [{"nm": "홍길동"}]
+    assert seen[0].url.path == "/api/exctvSttus.json"
+    assert seen[0].url.params["bsns_year"] == "2025"
+    assert seen[0].url.params["reprt_code"] == "11011"
+    assert (tmp_path / "exctvSttus" / "00126380_2025.json").exists()
+
+
+def test_report_list_no_data_returns_empty(tmp_path):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"status": "013", "message": "조회된 데이타가 없습니다."})
+
+    assert fetch_executives(handler, tmp_path) == []

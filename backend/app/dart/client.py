@@ -12,6 +12,7 @@ CACHE_DIR = Path(__file__).resolve().parents[2] / "data" / "dart"
 
 OK = "000"
 NO_DATA = "013"
+ANNUAL_REPORT = "11011"
 
 
 class DartError(Exception):
@@ -44,10 +45,9 @@ class DartClient:
         path = self._cache_dir / "CORPCODE.xml"
 
         if not path.exists():
-            response = await self._http.get(
-                f"{BASE_URL}/corpCode.xml", params={"crtfc_key": self._api_key}
-            )
+            response = await self._http.get(f"{BASE_URL}/corpCode.xml", params={"crtfc_key": self._api_key})
             response.raise_for_status()
+
             if not response.content.startswith(b"PK"):
                 raise RuntimeError(f"not zip response: {response.text[:200]}")
 
@@ -64,15 +64,27 @@ class DartClient:
 
         return CompanyInfo.model_validate(data)
 
+    async def executives(self, corp_code: str, year: int) -> list[dict]:
+        return await self._report_list("exctvSttus", corp_code, year)
+
+    async def major_shareholders(self, corp_code: str, year: int) -> list[dict]:
+        return await self._report_list("hyslrSttus", corp_code, year)
+
+    async def investments(self, corp_code: str, year: int) -> list[dict]:
+        return await self._report_list("otrCprInvstmntSttus", corp_code, year)
+
+    async def _report_list(self, endpoint: str, corp_code: str, year: int) -> list[dict]:
+        params = {"corp_code": corp_code, "bsns_year": str(year), "reprt_code": ANNUAL_REPORT}
+        data = await self._get_json(endpoint, params, f"{corp_code}_{year}")
+        return data.get("list", [])
+
     async def _get_json(self, endpoint: str, params: dict[str, str], cache_name: str) -> dict:
         path = self._cache_dir / endpoint / f"{cache_name}.json"
 
         if path.exists():
             return json.loads(path.read_text(encoding="utf-8"))
 
-        response = await self._http.get(
-            f"{BASE_URL}/{endpoint}.json", params={"crtfc_key": self._api_key, **params}
-        )
+        response = await self._http.get(f"{BASE_URL}/{endpoint}.json", params={"crtfc_key": self._api_key, **params})
 
         if response.is_error:
             raise DartError(str(response.status_code), "HTTP 오류")
