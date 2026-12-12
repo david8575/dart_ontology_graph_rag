@@ -25,6 +25,11 @@ relationships:
       position: { type: string, description: 직위 }
       registered: { type: boolean, description: 등기 임원 여부 }
       year: { type: integer, description: 기준 사업연도 }
+      exec_type:
+        {
+          type: string,
+          description: 임원 구분 사내이사 사외이사 감사 미등기 등,
+        }
   SHAREHOLDER_OF:
     description: 인물 또는 회사가 회사의 최대주주이거나 특수관계인이다.
     from: [Person, Company]
@@ -32,6 +37,7 @@ relationships:
     source: structured
     properties:
       share_ratio: { type: float, description: 지분율 }
+      relation: { type: string, description: 최대주주와의 관계 }
       year: { type: integer, description: 기준연도 }
   INVESTS_IN:
     description: 회사가 다른 회사에 출자했다.
