@@ -46,6 +46,9 @@ class CorpResolver:
             
             self._aliases[normalize_name(name)] = self._by_code[code]
 
+    def get(self, corp_code: str) -> CorpCode | None:
+        return self._by_code.get(corp_code)
+
     def resolve(self, name: str) -> CorpCode | None:
         key = normalize_name(name)
 
