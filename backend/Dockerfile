@@ -17,7 +17,7 @@ RUN --mount=from=ghcr.io/astral-sh/uv:0.10.9,source=/uv,target=/bin/uv \
 
 COPY app ./app
 COPY ontology ./ontology
-COPY targets.yaml ./
+COPY targets.yaml aliases.yaml ./
 
 EXPOSE 8000
 
